@@ -34,7 +34,7 @@ const tools: Tool[] = [
   { icon: "₩", name: "재개발투자금", description: "재개발 매물의 필요 투자금과 권리·위험을 함께 확인", url: "https://redevelopment-deal-analyzer.crenciasea7.chatgpt.site/", group: "정비사업", accent: "green" },
   { icon: "R", name: "inga-radar", description: "서울 재개발·재건축 인허가 신호 추적", group: "정비사업", accent: "green" },
   { icon: "R", name: "주간 아파트 가격동향 그래프", description: "한국부동산원 공식 주간 통계를 지역별 그래프로 확인", url: "https://rone-weekly-capital-dashboard.vercel.app/", group: "AI 투자 루틴", accent: "purple" },
-  { icon: "AI", name: "주간 아파트 가격동향 분석", description: "공식 통계를 6단계로 해석해 시장 국면과 결론을 확인", url: "/weekly-apartment-analysis", group: "AI 투자 루틴", accent: "purple" },
+  { icon: "AI", name: "주간 아파트 가격동향 분석", description: "아파차트 서울 전세지수 브리핑 바로 보기", url: "https://www.apachart.com/briefing?type=%EC%A0%84%EC%84%B8%EC%A7%80%EC%88%98&region=%EC%84%9C%EC%9A%B8", group: "AI 투자 루틴", accent: "purple" },
   { icon: "✦", name: "자료 정리 & 인사이트", description: "복잡한 보고서와 정책 자료를 요약하고 나에게 미치는 영향까지 축적", url: "/research-insights", cta: "자료 넣고 분석하기 →", group: "AI 투자 루틴", accent: "purple" },
   { icon: "G", name: "유튜브 요약 · Gemini Gems", description: "유튜브 링크를 넣어 머니 유튜브 요약 Gem에서 핵심 내용을 정리", url: "https://gemini.google.com/gem/1CnqDVo6erNyg68H2WflVo1KHjg5Lw1HN?usp=sharing", cta: "Gemini Gems 열기 ↗", group: "AI 투자 루틴", accent: "purple" },
   { icon: "C", name: "유튜브 요약 · ChatGPT", description: "ChatGPT에 유튜브 링크만 보내고 영상의 핵심 내용과 투자 관점을 정리", url: "https://chatgpt.com/", cta: "ChatGPT 열기 ↗", group: "AI 투자 루틴", accent: "purple" },
