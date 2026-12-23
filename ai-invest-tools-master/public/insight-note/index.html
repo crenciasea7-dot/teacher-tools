@@ -66,14 +66,22 @@ ol.steps li{margin-bottom:10px}
 .cardhead h3{margin:0;font-size:17px}
 .pre{white-space:pre-line}
 .empty{text-align:center;color:var(--sub);padding:30px}
-@media(max-width:640px){h1{font-size:27px}.bar{gap:10px}nav a{padding:6px 10px;font-size:13.5px}}
+td.num{white-space:nowrap;font-variant-numeric:tabular-nums}
+.dn{color:#2b62b8;font-weight:700}.up{color:#c8452f;font-weight:700}
+.cyc{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.cyc>div{border:1.5px solid var(--line);border-radius:14px;padding:12px;color:var(--sub);font-size:14px}.cyc>div.on{border-color:var(--orange);background:var(--orange-soft);color:var(--ink)}.cyc b{display:block}.cyc span{display:block;margin-top:6px;font-weight:600}.cyc small{color:var(--sub);font-weight:400}
+.flowrow{display:grid;grid-template-columns:minmax(150px,1.2fr) 150px minmax(150px,1fr) minmax(150px,1fr);gap:14px;align-items:center;padding:13px 0;border-bottom:1px solid var(--line)}
+.flowrow:last-child{border-bottom:0}
+.flowrow svg{display:block;width:150px;height:40px}
+.flowrow small{color:var(--sub);display:block}
+details.hist{grid-column:1/-1}details.hist summary{cursor:pointer;color:var(--green);font-weight:700;font-size:14px}
+@media(max-width:640px){.cyc{grid-template-columns:1fr}.flowrow{grid-template-columns:1fr 1fr}h1{font-size:27px}.bar{gap:10px}nav a{padding:6px 10px;font-size:13.5px}}
 </style>
 </head>
 <body>
 <header><div class="bar">
   <a class="logo" href="#home">인사이트 <span>노트</span></a>
   <nav id="nav">
-    <a href="#home">홈</a><a href="#upload">자료 올리기</a><a href="#think">생각하기</a>
+    <a href="#home">홈</a><a href="#flow">부동산 사이클</a><a href="#upload">자료 올리기</a><a href="#think">생각하기</a>
     <a href="#judge">판단기록</a><a href="#gauge">계기판</a><a href="#guide">읽는 법</a><a href="#setup">연결</a>
   </nav>
 </div></header>
@@ -86,7 +94,7 @@ const LINKS = {
   sheet: 'https://docs.google.com/spreadsheets/d/1gn9-XlqgbYfy6mraG1k7S-s_RQThm1Qd6BjsJh6YeDA/edit',
   dashboard: 'https://ai-invest-tools.vercel.app/'
 };
-const S = { report:'1_리포트분석', compare:'2_같은데이터다른결론', blank:'3_빈칸과2차효과', judge:'4_판단기록', gauge:'5_계기판', upload:'6_업로드기록' };
+const S = { report:'1_리포트분석', compare:'2_같은데이터다른결론', blank:'3_빈칸과2차효과', judge:'4_판단기록', gauge:'5_계기판', upload:'6_업로드기록', flow:'7_시황흐름' };
 const CATS = ['흥부강의','트루카피','톡방','유료리포트','기타'];
 const HINTS = {
   '반증 조건':'이 전망이 틀렸다는 걸 어떤 숫자나 장면으로 알 수 있을까? 이걸 못 쓰면 검증할 수 없는 말이야.',
@@ -371,6 +379,54 @@ pages.gauge = async () => {
     rows.sort((a,b)=>order.indexOf(a['단계'])-order.indexOf(b['단계']));
     $('#app').insertAdjacentHTML('beforeend', `<div class="card scroll"><table><tr>${d.headers.map(h=>`<th>${esc(h)}</th>`).join('')}</tr>${rows.map(r=>`<tr>${d.headers.map(h=>`<td>${h==='상태'?`<span class="pill ${r[h]==='확정'?'':'g'}">${esc(r[h])}</span>`:esc(r[h])}</td>`).join('')}</tr>`).join('')}</table></div>
     <p class="muted">지표 추가나 수정은 <a target="_blank" href="${LINKS.sheet}">원본 표</a>의 5_계기판 탭에서.</p>`);
+  }catch(e){ fail(e); }
+};
+
+/* 부동산 사이클: 7_시황흐름 탭. 시황(있었던 일)만 다루고, 전망은 생각하기에서 채점한다. */
+pages.flow = async () => {
+  $('#app').innerHTML = `<h1>지금 우리는 <em>어디에</em> 서 있나</h1><p class="lead" style="margin-bottom:18px">매주 리포트에 나온 호가와 거래를 이어서 부동산 사이클의 위치를 본다. 전망은 생각하기에서 따로 채점한다.</p>`;
+  if (!connected()) { $('#app').insertAdjacentHTML('beforeend', needConnect()); return; }
+  loading();
+  try{
+    const d = await load(S.flow, true); done();
+    const LOW='호가 하단(억)', HIGH='호가 상단(억)', DEAL='거래·급매';
+    const num = v => { const t=String(v??'').replace(/,/g,'').trim(); return t!=='' && !isNaN(t) ? Number(t) : null; };
+    const show = v => { const n=num(v); return n===null ? (v ? esc(v) : '-') : n+'억'; };
+    const rows = d.rows.filter(r => r['날짜'] && r['단지']).sort((a,b)=>parseDate(a['날짜'])-parseDate(b['날짜']));
+    if (!rows.length){ $('#app').insertAdjacentHTML('beforeend','<div class="card empty">아직 쌓인 시황이 없어.</div>'); return; }
+    const isPos = r => r['단지']==='사이클 위치';
+    const latest = rows[rows.length-1]['날짜'], week = rows[rows.length-1]['주차'];
+    const sums = rows.filter(r=>r['단지']==='시장 요약').reverse();
+    const link = r => /^https?:\/\//.test(r['원본']||'') ? ` <a target="_blank" rel="noreferrer" href="${esc(r['원본'])}">원본</a>` : '';
+    const groups = {};
+    rows.filter(r=>r['단지']!=='시장 요약' && !isPos(r)).forEach(r=>{ const k=r['지역']+'|'+r['단지']+'|'+r['평형']; (groups[k]=groups[k]||[]).push(r); });
+    const diffTag = (a,b) => { if(a===null||b===null) return '<span class="muted">비교할 값 없음</span>'; const x=Math.round((b-a)*100)/100; return x===0?'<span class="muted">그대로</span>':`<span class="${x<0?'dn':'up'}">${x<0?'▼':'▲'} ${Math.abs(x)}억</span>`; };
+    const list = Object.values(groups).map(g => {
+      const cur=g[g.length-1], prev=g[g.length-2], pts=g.filter(r=>num(r[LOW])!==null);
+      return { g, cur, prev, pts, live:cur['날짜']===latest, step: prev?num(cur[LOW])!==null&&num(prev[LOW])!==null?num(cur[LOW])-num(prev[LOW]):null:null };
+    }).sort((a,b)=> (b.cur['지역']==='위례')-(a.cur['지역']==='위례') || b.live-a.live || b.g.length-a.g.length);
+    const STAGES=['상승','거래 감소','급매·호가 하락','급매 소화·거래 회복','바닥·반등'];
+    const allPos = rows.filter(isPos), posDate = allPos.length ? allPos[allPos.length-1]['날짜'] : '';
+    const pos = allPos.filter(r=>r['날짜']===posDate);
+    if (pos.length) $('#app').insertAdjacentHTML('beforeend', `<div class="card"><div class="cardhead"><h2 style="margin:0">지역별 사이클 위치</h2><span class="pill">${esc(pos[0]['주차'])}</span></div>
+      <div class="cyc">${STAGES.map((n,i)=>{ const here=pos.filter(r=>parseInt(r[DEAL],10)===i+1); return `<div class="${here.length?'on':''}"><b>${i+1}. ${n}</b>${here.map(r=>`<span>${esc(r['지역'])} <small>${esc(r['평형'])}</small></span>`).join('')}</div>`; }).join('')}</div>
+      <details style="margin-top:12px"><summary style="cursor:pointer;color:var(--green);font-weight:700;font-size:14px">왜 그렇게 봤나</summary>${pos.map(r=>`<p style="margin:10px 0 0"><b>${esc(r['지역'])}</b> ${esc(r['메모'])}</p>`).join('')}</details>
+      <p class="muted" style="margin:12px 0 0;font-size:14px">리포트에 적힌 사실을 보고 Claude가 판단한 위치야. 꼭 순서대로 가는 건 아니고, 다시 뒤로 가기도 해.</p></div>`);
+    const s0 = sums[0];
+    if (s0) $('#app').insertAdjacentHTML('beforeend', `<div class="card"><span class="pill">${esc(s0['주차'])} · ${esc(s0['날짜'])}</span>
+      <h2 style="margin-top:10px">${esc(s0[DEAL])}</h2><p class="muted" style="margin:0">${esc(s0['메모'])}${link(s0)}</p></div>`);
+    const moved = list.filter(x=>x.live && x.step);
+    $('#app').insertAdjacentHTML('beforeend', `<div class="card"><h2>지난번과 달라진 단지</h2>${moved.length?`<div class="scroll"><table><tr><th>단지</th><th>호가 하단</th><th>변화</th></tr>${moved.map(x=>`<tr><td>${esc(x.cur['단지'])} ${esc(x.cur['평형'])}</td><td class="num">${show(x.prev[LOW])} → ${show(x.cur[LOW])}</td><td class="num">${diffTag(num(x.prev[LOW]),num(x.cur[LOW]))}</td></tr>`).join('')}</table></div>`:`<p class="muted" style="margin:0">${esc(week)}에는 호가 하단이 움직인 단지가 없어.</p>`}</div>`);
+    const spark = p => { if (p.length<2) return ''; const v=p.map(r=>num(r[LOW])), mn=Math.min(...v), mx=Math.max(...v), w=150, h=40;
+      const xy=v.map((n,i)=>[4+i*(w-8)/(v.length-1), mx===mn?h/2:5+(mx-n)*(h-10)/(mx-mn)]);
+      return `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="호가 하단 ${v[0]}억에서 ${v[v.length-1]}억"><polyline fill="none" stroke="var(--green)" stroke-width="2" points="${xy.map(a=>a.map(n=>n.toFixed(1)).join(',')).join(' ')}"/><circle cx="${xy[xy.length-1][0]}" cy="${xy[xy.length-1][1]}" r="3.5" fill="var(--orange)"/></svg>`; };
+    $('#app').insertAdjacentHTML('beforeend', `<div class="card"><h2>단지별 흐름</h2>${list.map(x=>{ const f=x.pts[0], l=x.pts[x.pts.length-1];
+      return `<div class="flowrow"><div><b>${esc(x.cur['단지'])}</b><small>${esc(x.cur['지역'])} · ${esc(x.cur['평형'])}</small></div><div>${spark(x.pts)}</div>
+        <div class="num"><b>${show(x.cur[LOW])}${x.cur[HIGH]?' ~ '+show(x.cur[HIGH]):''}</b><small>${esc(x.cur['주차'])}${x.live?'':' 이후 언급 없음'}</small></div>
+        <div>${x.pts.length>1?diffTag(num(f[LOW]),num(l[LOW]))+`<small>${esc(f['주차'])}부터 호가 하단</small>`:'<span class="muted">한 번만 나옴</span>'}</div>
+        <details class="hist"><summary>주차별 보기</summary><div class="scroll"><table><tr><th>주차</th><th>호가</th><th>거래·급매</th><th>메모</th></tr>${x.g.slice().reverse().map(r=>`<tr><td class="num">${esc(r['주차'])}</td><td class="num">${show(r[LOW])}${r[HIGH]?' ~ '+show(r[HIGH]):''}</td><td>${esc(r[DEAL])}</td><td>${esc(r['메모'])}</td></tr>`).join('')}</table></div></details></div>`; }).join('')}</div>`);
+    $('#app').insertAdjacentHTML('beforeend', `<div class="card"><h2>주차별 시장</h2><div class="scroll"><table><tr><th>주차</th><th>있었던 일</th><th>덧붙임</th></tr>${sums.map(r=>`<tr><td class="num">${esc(r['주차'])}</td><td>${esc(r[DEAL])}</td><td>${esc(r['메모'])}${link(r)}</td></tr>`).join('')}</table></div></div>
+      <p class="muted">호가는 매도자가 부른 값이라 실제 거래가와 달라. 리포트 사진을 글자 인식으로 읽은 값이니 중요한 숫자는 원본에서 확인해.</p>`);
   }catch(e){ fail(e); }
 };
 
